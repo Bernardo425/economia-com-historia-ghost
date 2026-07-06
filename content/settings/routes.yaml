@@ -1,0 +1,28 @@
+routes:
+  /foruns/:
+    controller: channel
+    filter: tag:forum
+    template: foruns
+  /explorar/:
+    template: explorar
+  /quizzes/:
+    template: quizzes
+  /quizzes/detalhe/:
+    template: quiz-detalhe
+  /contactos/:
+    template: contactos
+  /faq/:
+    template: faq
+  /textos-com-jindungo/:
+    controller: channel
+    filter: tag:jindungo
+    template: jindungo
+
+collections:
+  /:
+    permalink: /{slug}/
+    template: index
+
+taxonomies:
+  tag: /tag/{slug}/
+  author: /author/{slug}/

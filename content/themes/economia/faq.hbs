@@ -1,0 +1,182 @@
+{{!< default}}
+{{!-- Página de FAQ (Perguntas Frequentes): acordeão acessível por categorias,
+     com pesquisa rápida. Estrutura estática (funciona sem JS). --}}
+
+<main class="gh-main gh-outer">
+    <div class="gh-inner faq-page">
+
+        <header class="faq-header">
+            <h1 class="faq-title is-title">Perguntas Frequentes</h1>
+            <p class="faq-subtitle is-body">
+                Encontre respostas rápidas às dúvidas mais comuns. Não encontrou o que procurava?
+                <a href="{{@site.url}}/contactos/">Fale connosco</a>.
+            </p>
+
+            <div class="faq-search">
+                {{> "icons/search"}}
+                <input type="search" id="faq-search-input" class="faq-search-input is-body"
+                       placeholder="Pesquisar nas perguntas..." autocomplete="off" aria-label="Pesquisar nas perguntas">
+            </div>
+        </header>
+
+        <div class="faq-content" id="faq-content">
+
+            <section class="faq-group">
+                <h2 class="faq-group-title is-title">Conta &amp; Acesso</h2>
+
+                <details class="faq-item">
+                    <summary class="faq-question">Como crio uma conta?</summary>
+                    <div class="faq-answer is-body">
+                        <p>Clique em <strong>Subscrever</strong> no topo do site, introduza o seu email e siga o link de confirmação que receberá na sua caixa de entrada.</p>
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary class="faq-question">Esqueci-me da palavra-passe. O que faço?</summary>
+                    <div class="faq-answer is-body">
+                        <p>Na página de início de sessão, escolha <strong>"Recuperar acesso"</strong> e enviaremos um link para o seu email para voltar a entrar.</p>
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary class="faq-question">Como cancelo a minha subscrição?</summary>
+                    <div class="faq-answer is-body">
+                        <p>Aceda à sua <strong>Conta</strong> a partir do menu e selecione a opção de cancelar. Mantém o acesso até ao fim do período já pago.</p>
+                    </div>
+                </details>
+            </section>
+
+            <section class="faq-group">
+                <h2 class="faq-group-title is-title">Conteúdos</h2>
+
+                <details class="faq-item">
+                    <summary class="faq-question">Os conteúdos são gratuitos?</summary>
+                    <div class="faq-answer is-body">
+                        <p>A maioria dos artigos é de acesso livre. Alguns conteúdos podem estar reservados a membros subscritos.</p>
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary class="faq-question">Como pesquiso ou exploro os artigos?</summary>
+                    <div class="faq-answer is-body">
+                        <p>Use a página <a href="{{@site.url}}/explorar/">Explorar</a> para pesquisar por palavra-chave ou filtrar por tema (tag).</p>
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary class="faq-question">Com que frequência são publicados novos conteúdos?</summary>
+                    <div class="faq-answer is-body">
+                        <p>Publicamos regularmente. Subscreva a newsletter para ser notificado sempre que houver novidades.</p>
+                    </div>
+                </details>
+            </section>
+
+            <section class="faq-group">
+                <h2 class="faq-group-title is-title">Quizzes &amp; Fóruns</h2>
+
+                <details class="faq-item">
+                    <summary class="faq-question">Como participo num quiz?</summary>
+                    <div class="faq-answer is-body">
+                        <p>Abra a página <a href="{{@site.url}}/quizzes/">Quizzes</a>, escolha um quiz, responda às perguntas e submeta para ver a sua pontuação e o ranking.</p>
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary class="faq-question">Como funciona o ranking dos quizzes?</summary>
+                    <div class="faq-answer is-body">
+                        <p>Cada tentativa regista a sua pontuação. O ranking ordena os participantes pela pontuação obtida em cada quiz.</p>
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary class="faq-question">Como participo nos fóruns?</summary>
+                    <div class="faq-answer is-body">
+                        <p>Consulte a página <a href="{{@site.url}}/foruns/">Fóruns</a> para acompanhar as discussões da comunidade e partilhar as suas dúvidas.</p>
+                    </div>
+                </details>
+            </section>
+
+        </div>
+
+        <p class="faq-empty is-body" id="faq-empty" hidden>Nenhuma pergunta corresponde à sua pesquisa.</p>
+
+    </div>
+</main>
+
+<script>
+(function () {
+    var input = document.getElementById('faq-search-input');
+    var content = document.getElementById('faq-content');
+    var empty = document.getElementById('faq-empty');
+    var items = Array.prototype.slice.call(content.querySelectorAll('.faq-item'));
+    var groups = Array.prototype.slice.call(content.querySelectorAll('.faq-group'));
+
+    function normalize(s) {
+        return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    input.addEventListener('input', function () {
+        var term = normalize(input.value.trim());
+        var anyVisible = false;
+
+        items.forEach(function (item) {
+            var match = !term || normalize(item.textContent).indexOf(term) !== -1;
+            item.hidden = !match;
+            if (match) { anyVisible = true; }
+            if (term && match) { item.open = true; } // abre resultados durante a pesquisa
+            if (!term) { item.open = false; }
+        });
+
+        // esconde grupos que ficaram sem itens visíveis
+        groups.forEach(function (group) {
+            var hasVisible = group.querySelector('.faq-item:not([hidden])');
+            group.hidden = !hasVisible;
+        });
+
+        empty.hidden = anyVisible;
+    });
+})();
+</script>
+
+<style>
+    .faq-page { padding-bottom: 6vmin; }
+    .faq-header { max-width: 720px; margin: 0 auto; padding: 6vmin 0 2vmin; text-align: center; }
+    .faq-title { margin: 0 0 12px; }
+    .faq-subtitle { margin: 0 auto 32px; max-width: 54ch; opacity: 0.8; }
+    .faq-subtitle a { color: inherit; }
+
+    .faq-search {
+        display: flex; align-items: center; gap: 12px; padding: 0 20px;
+        border: 1px solid var(--color-border, rgba(0, 0, 0, 0.12)); border-radius: 999px;
+        background: var(--background-color, #fff); max-width: 480px; margin: 0 auto;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .faq-search:focus-within { border-color: var(--ghost-accent-color, #000); box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.04); }
+    .faq-search svg { width: 20px; height: 20px; flex-shrink: 0; opacity: 0.5; }
+    .faq-search-input { flex: 1; border: 0; outline: 0; background: transparent; padding: 14px 0; color: inherit; font: inherit; }
+
+    .faq-content { max-width: 760px; margin: 48px auto 0; }
+    .faq-group { margin-bottom: 40px; }
+    .faq-group-title { font-size: 1.68rem; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.6; margin: 0 0 12px; }
+
+    .faq-item { border-bottom: 1px solid var(--color-border, rgba(0, 0, 0, 0.1)); }
+    .faq-item:first-of-type { border-top: 1px solid var(--color-border, rgba(0, 0, 0, 0.1)); }
+
+    .faq-question {
+        list-style: none; cursor: pointer; padding: 20px 40px 20px 0; position: relative;
+        font-size: 1.76rem; font-weight: 500; line-height: 1.4;
+    }
+    .faq-question::-webkit-details-marker { display: none; }
+    .faq-question::after {
+        content: "+"; position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+        font-size: 2.4rem; font-weight: 300; opacity: 0.5; transition: transform 0.2s ease;
+    }
+    .faq-item[open] .faq-question::after { content: "\2212"; } /* minus */
+    .faq-question:hover { opacity: 0.75; }
+
+    .faq-answer { padding: 0 40px 22px 0; opacity: 0.85; line-height: 1.6; }
+    .faq-answer p { margin: 0; }
+    .faq-answer a { color: inherit; }
+
+    .faq-empty { text-align: center; opacity: 0.7; padding: 40px 0; }
+</style>

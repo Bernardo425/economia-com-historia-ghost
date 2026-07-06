@@ -1,0 +1,236 @@
+{{!< default}}
+{{!-- Homepage "Economia com história": hero condicional a membro, destaques
+     (tag "destaque", com fallback para recentes), recursos da plataforma,
+     banda "Textos com Jindungo" (membros), temas (tags) e últimos artigos.
+     Estilos em assets/custom.css (prefixo eco-). --}}
+
+{{!-- ============================ HERO ============================ --}}
+<section class="eco-hero gh-outer">
+    <div class="gh-inner">
+        <div class="eco-hero-inner">
+
+            <ul class="eco-hero-pillars">
+                <li>Blog</li>
+                <li>Educação</li>
+                <li>Fóruns</li>
+                <li>Quizzes</li>
+                <li>Jornal</li>
+            </ul>
+
+            {{#if @member}}
+                <span class="eco-hero-member">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+                    Sessão iniciada
+                </span>
+                <h1 class="eco-hero-title">Bem-vindo de volta{{#if @member.firstname}}, <em>{{@member.firstname}}</em>{{/if}}.</h1>
+                <p class="eco-hero-text">
+                    Continue onde parou: há novos textos, discussões nos fóruns e quizzes à sua espera —
+                    incluindo os seus exclusivos <strong>Textos com Jindungo</strong>.
+                </p>
+                <div class="eco-hero-actions">
+                    <a class="gh-button eco-btn-gold" href="{{@site.url}}/textos-com-jindungo/">
+                        Textos com Jindungo
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                    </a>
+                    <a class="eco-btn-ghost" href="{{@site.url}}/quizzes/">Responder um quiz</a>
+                </div>
+            {{else}}
+                <h1 class="eco-hero-title">A economia de Angola, explicada <em>com história</em>.</h1>
+                <p class="eco-hero-text">
+                    Artigos, aulas, fóruns de discussão, quizzes e jornal — uma comunidade para aprender
+                    e debater a economia angolana com contexto e profundidade. Torne-se membro e tenha
+                    acesso a tudo, incluindo os <strong>Textos com Jindungo</strong>.
+                </p>
+                <div class="eco-hero-actions">
+                    <a class="gh-button eco-btn-gold" href="#/portal/signup" data-portal="signup">
+                        Tornar-me membro
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                    </a>
+                    <a class="eco-btn-ghost" href="{{@site.url}}/explorar/">Explorar conteúdos</a>
+                </div>
+            {{/if}}
+
+        </div>
+    </div>
+</section>
+
+{{!-- ========================== DESTAQUES ========================== --}}
+<section class="eco-section gh-outer">
+    <div class="gh-inner">
+        <div class="eco-section-head">
+            <div>
+                <span class="eco-kicker">Em destaque</span>
+                <h2 class="eco-section-title">As leituras essenciais</h2>
+            </div>
+            <a class="eco-section-link" href="{{@site.url}}/explorar/">
+                Ver todos
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </a>
+        </div>
+
+        {{#get "posts" filter="tag:destaque" include="authors,tags" limit="4" as |destaques|}}
+            {{#if destaques}}
+                <div class="eco-featured-grid">
+                    {{#foreach destaques}}
+                        {{> "eco-fcard"}}
+                    {{/foreach}}
+                </div>
+            {{else}}
+                {{!-- fallback: ainda não há posts com a tag "destaque" — mostra os recentes --}}
+                {{#get "posts" include="authors,tags" limit="4" as |recentes|}}
+                    <div class="eco-featured-grid">
+                        {{#foreach recentes}}
+                            {{> "eco-fcard"}}
+                        {{/foreach}}
+                    </div>
+                {{/get}}
+            {{/if}}
+        {{/get}}
+    </div>
+</section>
+
+{{!-- ========================== RECURSOS ========================== --}}
+<section class="eco-section gh-outer">
+    <div class="gh-inner">
+        <div class="eco-section-head">
+            <div>
+                <span class="eco-kicker">A plataforma</span>
+                <h2 class="eco-section-title">Tudo o que tem ao seu dispor</h2>
+            </div>
+        </div>
+
+        <div class="eco-resources-grid">
+            <a class="eco-rcard" href="{{@site.url}}/explorar/">
+                <span class="eco-rcard-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span>
+                <h3 class="eco-rcard-title">Explorar</h3>
+                <p class="eco-rcard-desc">Pesquise e filtre todos os conteúdos do site por palavra-chave ou por tema.</p>
+                <span class="eco-rcard-go">Abrir <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+            </a>
+
+            <a class="eco-rcard" href="{{@site.url}}/quizzes/">
+                <span class="eco-rcard-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg></span>
+                <h3 class="eco-rcard-title">Quizzes</h3>
+                <p class="eco-rcard-desc">Teste os seus conhecimentos, some pontos e compare-se no ranking.</p>
+                <span class="eco-rcard-go">Abrir <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+            </a>
+
+            <a class="eco-rcard" href="{{@site.url}}/foruns/">
+                <span class="eco-rcard-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/></svg></span>
+                <h3 class="eco-rcard-title">Fóruns</h3>
+                <p class="eco-rcard-desc">Participe nas discussões da comunidade, tire dúvidas e partilhe ideias.</p>
+                <span class="eco-rcard-go">Abrir <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+            </a>
+
+            <a class="eco-rcard" href="{{@site.url}}/tag/news/">
+                <span class="eco-rcard-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg></span>
+                <h3 class="eco-rcard-title">Jornal</h3>
+                <p class="eco-rcard-desc">A atualidade económica de Angola, acompanhada e explicada.</p>
+                <span class="eco-rcard-go">Abrir <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+            </a>
+
+            <a class="eco-rcard" href="{{@site.url}}/faq/">
+                <span class="eco-rcard-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span>
+                <h3 class="eco-rcard-title">FAQ</h3>
+                <p class="eco-rcard-desc">Respostas rápidas às perguntas mais comuns sobre a plataforma.</p>
+                <span class="eco-rcard-go">Abrir <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+            </a>
+
+            <a class="eco-rcard" href="{{@site.url}}/contactos/">
+                <span class="eco-rcard-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+                <h3 class="eco-rcard-title">Contactos</h3>
+                <p class="eco-rcard-desc">Fale connosco — dúvidas, sugestões ou propostas de colaboração.</p>
+                <span class="eco-rcard-go">Abrir <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+            </a>
+        </div>
+    </div>
+</section>
+
+{{!-- ================== TEXTOS COM JINDUNGO (membros) ================== --}}
+<section class="eco-jindungo gh-outer">
+    <div class="gh-inner">
+        <div class="eco-jindungo-head">
+            {{#unless @member}}
+                <span class="eco-jindungo-lock" aria-hidden="true">{{> "icons/lock"}}</span>
+            {{/unless}}
+            <span class="eco-kicker">Exclusivo para membros</span>
+            <h2 class="eco-jindungo-title">Textos com Jindungo</h2>
+
+            {{#if @member}}
+                <p class="eco-jindungo-text">
+                    A sua dose de opinião com pimenta: análises diretas e sem rodeios,
+                    reservadas a quem faz parte da comunidade.
+                </p>
+                <div class="eco-hero-actions">
+                    <a class="gh-button eco-btn-gold" href="{{@site.url}}/textos-com-jindungo/">Ler os textos</a>
+                </div>
+            {{else}}
+                <p class="eco-jindungo-text">
+                    Opinião com pimenta: os textos mais diretos e provocadores da casa são
+                    reservados a membros. Junte-se à comunidade para os desbloquear — é grátis.
+                </p>
+                <div class="eco-hero-actions">
+                    <a class="gh-button eco-btn-gold" href="#/portal/signup" data-portal="signup">Quero desbloquear</a>
+                    <a class="eco-btn-ghost" href="{{@site.url}}/textos-com-jindungo/">Espreitar a secção</a>
+                </div>
+            {{/if}}
+        </div>
+
+        {{#if @member}}
+            {{#get "posts" filter="tag:jindungo" limit="3" as |jposts|}}
+                {{#if jposts}}
+                    <div class="eco-jindungo-feed">
+                        {{#foreach jposts}}
+                            <a class="eco-jcard" href="{{url}}">
+                                <h3 class="eco-jcard-title">{{title}}</h3>
+                                <span class="eco-jcard-meta">{{date format="DD MMM YYYY"}}</span>
+                            </a>
+                        {{/foreach}}
+                    </div>
+                {{/if}}
+            {{/get}}
+        {{/if}}
+    </div>
+</section>
+
+{{!-- ========================= TEMAS (TAGS) ========================= --}}
+{{#get "tags" filter="visibility:public+slug:-[forum,jindungo,destaque]" include="count.posts" order="count.posts desc" limit="12" as |topics|}}
+    {{#if topics}}
+        <section class="eco-section gh-outer">
+            <div class="gh-inner">
+                <div class="eco-section-head">
+                    <div>
+                        <span class="eco-kicker">Temas</span>
+                        <h2 class="eco-section-title">Explorar por assunto</h2>
+                    </div>
+                    <a class="eco-section-link" href="{{@site.url}}/explorar/">
+                        Ver tudo no Explorar
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                    </a>
+                </div>
+                <div class="eco-topics-cloud">
+                    {{#foreach topics}}
+                        <a class="eco-topic" href="{{url}}">
+                            {{name}}
+                            {{#if count.posts}}<span class="eco-topic-count">{{count.posts}}</span>{{/if}}
+                        </a>
+                    {{/foreach}}
+                </div>
+            </div>
+        </section>
+    {{/if}}
+{{/get}}
+
+{{!-- ======================== ÚLTIMOS ARTIGOS ======================== --}}
+<div class="eco-latest">
+    <div class="eco-section gh-outer">
+        <div class="gh-inner">
+            <div class="eco-section-head">
+                <div>
+                    <span class="eco-kicker">Recentes</span>
+                    <h2 class="eco-section-title">Últimos artigos</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+    {{> "components/post-list" feed="index" postFeedStyle=@custom.post_feed_style showTitle=false showSidebar=false}}
+</div>

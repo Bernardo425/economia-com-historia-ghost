@@ -1,0 +1,22 @@
+{{!< default}}
+{{!-- Página customizada dos fóruns.
+     Rota estática /foruns/ com controller "channel" e filter "tag:forum"
+     (ver content/settings/routes.yaml). O channel injecta os posts filtrados
+     em {{posts}} e a paginação em {{pagination}}. --}}
+
+<main class="gh-main gh-outer">
+
+    <section class="gh-archive{{#if @custom.show_publication_info_sidebar}} has-sidebar{{/if}} gh-inner">
+        <div class="gh-archive-inner">
+            <header class="gh-archive-wrapper">
+                <h1 class="gh-article-title is-title">Fóruns</h1>
+                <p class="gh-article-excerpt">
+                    Espaço de discussão da comunidade. Todas as publicações marcadas com a tag forum aparecem aqui.
+                </p>
+            </header>
+        </div>
+    </section>
+
+    {{> "components/post-list" feed="archive" postFeedStyle=@custom.post_feed_style showTitle=false showSidebar=@custom.show_publication_info_sidebar}}
+
+</main>

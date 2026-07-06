@@ -1,0 +1,88 @@
+{{!-- Footer "Economia com história" — 4 colunas (marca / explorar / apoio / newsletter)
+     + barra inferior. Estilos em assets/custom.css (prefixo eco-footer). --}}
+<footer class="eco-footer gh-outer">
+    <div class="gh-inner">
+
+        <div class="eco-footer-grid">
+
+            {{!-- Coluna 1: marca --}}
+            <div class="eco-footer-brand">
+                <a class="eco-footer-brand-name" href="{{@site.url}}">
+                    {{#if @site.logo}}
+                        <img src="{{@site.logo}}" alt="{{@site.title}}">
+                    {{else}}
+                        {{@site.title}}
+                    {{/if}}
+                </a>
+                <p class="eco-footer-desc">
+                    {{#if @site.description}}{{@site.description}}{{else}}Blog, educação, fóruns, quizzes e jornal sobre a economia e a história de Angola.{{/if}}
+                </p>
+                <div class="eco-footer-social">
+                    {{#social_accounts @site}}
+                        <a href="{{href}}" target="_blank" rel="noopener" aria-label="{{name}}">
+                            {{#> (concat "icons/" type)}}
+                                {{!-- Fallback rendered when no per-platform icon partial exists --}}
+                                <span>{{name}}</span>
+                            {{/undefined}}
+                        </a>
+                    {{/social_accounts}}
+                </div>
+            </div>
+
+            {{!-- Coluna 2: explorar a plataforma --}}
+            <nav class="eco-footer-col" aria-label="Explorar">
+                <h2 class="eco-footer-col-title">Explorar</h2>
+                <ul class="eco-footer-links">
+                    <li><a href="{{@site.url}}/explorar/">Todos os conteúdos</a></li>
+                    <li><a href="{{@site.url}}/foruns/">Fóruns</a></li>
+                    <li><a href="{{@site.url}}/quizzes/">Quizzes</a></li>
+                    <li><a href="{{@site.url}}/tag/news/">Jornal</a></li>
+                    <li><a href="{{@site.url}}/textos-com-jindungo/">Textos com Jindungo</a></li>
+                </ul>
+            </nav>
+
+            {{!-- Coluna 3: apoio (navegação secundária do admin, com fallback) --}}
+            <nav class="eco-footer-col" aria-label="Apoio">
+                <h2 class="eco-footer-col-title">Apoio</h2>
+                <div class="eco-footer-links">
+                    {{#if @site.secondary_navigation}}
+                        {{navigation type="secondary"}}
+                    {{else}}
+                        <ul class="eco-footer-links">
+                            <li><a href="{{@site.url}}/faq/">FAQ</a></li>
+                            <li><a href="{{@site.url}}/contactos/">Contactos</a></li>
+                        </ul>
+                    {{/if}}
+                </div>
+            </nav>
+
+            {{!-- Coluna 4: newsletter / nota de membro --}}
+            <div class="eco-footer-col">
+                <h2 class="eco-footer-col-title">Newsletter</h2>
+                {{#if @site.members_enabled}}
+                    {{#unless @member}}
+                        <p class="eco-footer-news-text">
+                            Receba os novos artigos e novidades da comunidade diretamente no seu email.
+                        </p>
+                        {{> "email-subscription" email_field_id="footer-email"}}
+                    {{else}}
+                        <p class="eco-footer-member-note">
+                            {{> "icons/checkmark"}}
+                            Faz parte da comunidade — obrigado! As novidades chegam ao seu email.
+                        </p>
+                    {{/unless}}
+                {{/if}}
+            </div>
+
+        </div>
+
+        {{!-- Barra inferior --}}
+        <div class="eco-footer-bar">
+            <span>© {{date format="YYYY"}} {{@site.title}} · Todos os direitos reservados</span>
+            <div class="eco-footer-bar-menu">
+                {{{t "Powered by {ghostlink}" ghostlink="<a href=\"https://ghost.org/\" target=\"_blank\" rel=\"noopener\">Ghost</a>"}}}
+            </div>
+        </div>
+
+    </div>
+</footer>

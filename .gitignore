@@ -1,0 +1,69 @@
+# ==========================================================================
+#  Instalação Ghost gerida por Ghost-CLI (não é um checkout do código Ghost).
+#  Versiona-se APENAS o trabalho custom (temas próprios, routes.yaml, config
+#  de exemplo). Tudo o que o Ghost-CLI recria ou que são dados/uploads locais
+#  fica de fora.
+# ==========================================================================
+
+# ---- Estado de runtime do Ghost-CLI ----
+.ghost-cli
+.ghostpid
+
+# ---- Release vendorizado do Ghost (recriado por `ghost install` / `ghost update`) ----
+/versions/
+/current
+
+# ---- Configuração (pode conter segredos: mail, base de dados, integrações) ----
+config.*.json
+!config.example.json
+
+# ---- Temas bundled (symlinks para dentro de versions/ — não portáveis) ----
+#  NOTA: um tema custom deve viver numa pasta REAL em content/themes/<nome>/
+#        para ser versionado e sobreviver a `ghost update`.
+/content/themes/casper
+/content/themes/source
+
+# ==========================================================================
+#  content/ — dados persistentes geridos pelo Ghost (não são código-fonte)
+# ==========================================================================
+
+# Base de dados SQLite (+ ficheiros WAL/journal)
+/content/data/
+
+# Uploads dos utilizadores
+/content/images/
+/content/media/
+/content/files/
+
+# Logs
+/content/logs/
+
+# Gerado / instalado pelo Ghost em runtime
+/content/public/
+/content/apps/
+/content/adapters/
+
+# ==========================================================================
+#  Node / gestores de pacotes
+# ==========================================================================
+node_modules/
+npm-debug.log*
+yarn-error.log*
+yarn-debug.log*
+.pnpm-debug.log*
+.npm/
+
+# ==========================================================================
+#  SO / editores
+# ==========================================================================
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/
+
+# ==========================================================================
+#  Claude Code — mantém settings partilhados, ignora os locais
+# ==========================================================================
+.claude/settings.local.json

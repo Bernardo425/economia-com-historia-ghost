@@ -1,0 +1,213 @@
+{{!< default}}
+{{!-- Página de Contactos: informação de contacto + formulário.
+     O envio é FIXO (mock) por agora — o handler `submit` está pronto para depois
+     fazer POST a uma API/endpoint de email (ver comentário no script). --}}
+
+<main class="gh-main gh-outer">
+    <div class="gh-inner">
+
+        <header class="contact-header">
+            <h1 class="contact-title is-title">Contactos</h1>
+            <p class="contact-subtitle is-body">
+                Tem alguma questão, sugestão ou proposta? Fale connosco — respondemos o mais breve possível.
+            </p>
+        </header>
+
+        <div class="contact-layout">
+
+            {{!-- Coluna: informação de contacto --}}
+            <aside class="contact-info">
+                <ul class="contact-info-list">
+                    <li class="contact-info-item">
+                        <span class="contact-info-icon" aria-hidden="true">✉️</span>
+                        <div>
+                            <span class="contact-info-label">Email</span>
+                            <a href="mailto:geral@example.com" class="contact-info-value">geral@example.com</a>
+                        </div>
+                    </li>
+                    <li class="contact-info-item">
+                        <span class="contact-info-icon" aria-hidden="true">📞</span>
+                        <div>
+                            <span class="contact-info-label">Telefone</span>
+                            <a href="tel:+244900000000" class="contact-info-value">+244 900 000 000</a>
+                        </div>
+                    </li>
+                    <li class="contact-info-item">
+                        <span class="contact-info-icon" aria-hidden="true">📍</span>
+                        <div>
+                            <span class="contact-info-label">Morada</span>
+                            <span class="contact-info-value">ISPTEC, Luanda, Angola</span>
+                        </div>
+                    </li>
+                    <li class="contact-info-item">
+                        <span class="contact-info-icon" aria-hidden="true">🕑</span>
+                        <div>
+                            <span class="contact-info-label">Horário</span>
+                            <span class="contact-info-value">Seg – Sex, 08h – 17h</span>
+                        </div>
+                    </li>
+                </ul>
+            </aside>
+
+            {{!-- Coluna: formulário --}}
+            <form class="contact-form" id="contact-form" novalidate>
+                <div class="contact-field">
+                    <label for="cf-name">Nome</label>
+                    <input type="text" id="cf-name" name="name" required autocomplete="name" placeholder="O seu nome">
+                    <small class="contact-error" data-for="cf-name"></small>
+                </div>
+
+                <div class="contact-field">
+                    <label for="cf-email">Email</label>
+                    <input type="email" id="cf-email" name="email" required autocomplete="email" placeholder="voce@example.com">
+                    <small class="contact-error" data-for="cf-email"></small>
+                </div>
+
+                <div class="contact-field">
+                    <label for="cf-subject">Assunto</label>
+                    <input type="text" id="cf-subject" name="subject" required placeholder="Sobre o que nos quer falar?">
+                    <small class="contact-error" data-for="cf-subject"></small>
+                </div>
+
+                <div class="contact-field">
+                    <label for="cf-message">Mensagem</label>
+                    <textarea id="cf-message" name="message" rows="6" required placeholder="Escreva a sua mensagem..."></textarea>
+                    <small class="contact-error" data-for="cf-message"></small>
+                </div>
+
+                <div class="contact-actions">
+                    <button type="submit" class="gh-button contact-submit">Enviar mensagem</button>
+                    <p class="contact-feedback" id="contact-feedback" role="status" hidden></p>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</main>
+
+<script>
+(function () {
+    var form = document.getElementById('contact-form');
+    var feedback = document.getElementById('contact-feedback');
+    var submitBtn = form.querySelector('.contact-submit');
+
+    var fields = {
+        name: { el: form.name, msg: 'Indique o seu nome.' },
+        email: { el: form.email, msg: 'Indique um email válido.' },
+        subject: { el: form.subject, msg: 'Indique o assunto.' },
+        message: { el: form.message, msg: 'Escreva a sua mensagem.' }
+    };
+
+    function isEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
+
+    function showError(name, text) {
+        var small = form.querySelector('.contact-error[data-for="cf-' + name + '"]');
+        if (small) { small.textContent = text || ''; }
+        fields[name].el.classList.toggle('is-invalid', !!text);
+    }
+
+    function validate() {
+        var ok = true;
+        Object.keys(fields).forEach(function (name) {
+            var value = fields[name].el.value.trim();
+            var invalid = !value || (name === 'email' && !isEmail(value));
+            showError(name, invalid ? fields[name].msg : '');
+            if (invalid) { ok = false; }
+        });
+        return ok;
+    }
+
+    // limpa o erro assim que o utilizador corrige
+    Object.keys(fields).forEach(function (name) {
+        fields[name].el.addEventListener('input', function () { showError(name, ''); });
+    });
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        feedback.hidden = true;
+
+        if (!validate()) { return; }
+
+        var payload = {
+            name: fields.name.el.value.trim(),
+            email: fields.email.el.value.trim(),
+            subject: fields.subject.el.value.trim(),
+            message: fields.message.el.value.trim()
+        };
+
+        // >>> Substituir por POST à API real, ex.:
+        //     fetch('/api/contact', { method:'POST', headers:{'Content-Type':'application/json'},
+        //         body: JSON.stringify(payload) }).then(...)
+        // Por agora, sucesso simulado:
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'A enviar...';
+
+        setTimeout(function () {
+            form.reset();
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Enviar mensagem';
+            feedback.hidden = false;
+            feedback.className = 'contact-feedback is-success';
+            feedback.textContent = 'Obrigado, ' + payload.name + '! A sua mensagem foi enviada.';
+        }, 600);
+    });
+})();
+</script>
+
+<style>
+    .contact-header { max-width: 720px; margin: 0 auto; padding: 6vmin 0 2vmin; text-align: center; }
+    .contact-title { margin: 0 0 12px; }
+    .contact-subtitle { margin: 0 auto; max-width: 52ch; opacity: 0.75; }
+
+    .contact-layout {
+        display: grid;
+        grid-template-columns: minmax(240px, 320px) 1fr;
+        gap: 48px;
+        align-items: start;
+        margin: 48px 0 6vmin;
+    }
+
+    /* Info */
+    .contact-info-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 24px; }
+    .contact-info-item { display: flex; gap: 14px; align-items: flex-start; }
+    .contact-info-icon { font-size: 2.24rem; line-height: 1; flex-shrink: 0; }
+    .contact-info-label { display: block; font-size: 1.2rem; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.55; margin-bottom: 3px; }
+    .contact-info-value { color: inherit; text-decoration: none; font-size: 1.63rem; }
+    a.contact-info-value:hover { text-decoration: underline; }
+
+    /* Formulário */
+    .contact-form { display: flex; flex-direction: column; gap: 22px; }
+    .contact-field { display: flex; flex-direction: column; gap: 8px; }
+    .contact-field label { font-size: 1.36rem; font-weight: 600; }
+    .contact-field input,
+    .contact-field textarea {
+        width: 100%;
+        padding: 13px 16px;
+        border: 1px solid var(--color-border, rgba(0, 0, 0, 0.15));
+        border-radius: 10px;
+        background: var(--background-color, #fff);
+        color: inherit;
+        font: inherit;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .contact-field textarea { resize: vertical; min-height: 120px; }
+    .contact-field input:focus,
+    .contact-field textarea:focus {
+        outline: 0;
+        border-color: var(--ghost-accent-color, #000);
+        box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.04);
+    }
+    .contact-field input.is-invalid,
+    .contact-field textarea.is-invalid { border-color: #c0392b; }
+    .contact-error { color: #c0392b; font-size: 1.28rem; min-height: 1em; }
+
+    .contact-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+    .contact-submit { cursor: pointer; }
+    .contact-submit:disabled { opacity: 0.6; cursor: default; }
+    .contact-feedback { margin: 0; font-size: 1.52rem; }
+    .contact-feedback.is-success { color: #1a7a45; }
+
+    @media (max-width: 720px) {
+        .contact-layout { grid-template-columns: 1fr; gap: 36px; }
+    }
+</style>

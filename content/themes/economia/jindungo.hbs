@@ -1,0 +1,22 @@
+{{!< default}}
+{{!-- Página "Textos com Jindungo": textos de opinião mais picantes/ousados.
+     Rota /textos-com-jindungo/ com controller "channel" e filter "tag:jindungo"
+     (ver content/settings/routes.yaml). O channel injecta os posts filtrados em
+     {{posts}} e a paginação em {{pagination}}. Mesma apresentação do resto do tema. --}}
+
+<main class="gh-main gh-outer">
+
+    <section class="gh-archive{{#if @custom.show_publication_info_sidebar}} has-sidebar{{/if}} gh-inner">
+        <div class="gh-archive-inner">
+            <header class="gh-archive-wrapper">
+                <h1 class="gh-article-title is-title">Textos com Jindungo 🌶️</h1>
+                <p class="gh-article-excerpt">
+                    Opinião sem rodeios e com pimenta. Aqui reunimos os textos mais picantes e provocadores da casa — todas as publicações marcadas com a tag jindungo.
+                </p>
+            </header>
+        </div>
+    </section>
+
+    {{> "components/post-list" feed="archive" postFeedStyle=@custom.post_feed_style showTitle=false showSidebar=@custom.show_publication_info_sidebar}}
+
+</main>

@@ -1,0 +1,282 @@
+{{!< default}}
+{{!-- Página "Explorar": hero com barra de pesquisa + chips de tags (todas menos "forum").
+     A listagem, a pesquisa (por título/excerto), o filtro por tag e o scroll infinito
+     são feitos no cliente via Content API do Ghost. A chave/URL da API são lidas em
+     runtime do script de pesquisa (sodo-search) injetado pelo {{ghost_head}}. --}}
+
+<main class="gh-main gh-outer">
+
+    <div class="gh-inner">
+        <section class="gh-explore-hero">
+            <h1 class="gh-explore-title is-title">Explorar</h1>
+            <p class="gh-explore-subtitle is-body">
+                Pesquise e explore os conteúdos do site por palavra-chave ou por tema.
+            </p>
+
+            <div class="gh-explore-search">
+                {{> "icons/search"}}
+                <input
+                    type="search"
+                    id="gh-explore-input"
+                    class="gh-explore-input is-body"
+                    placeholder="Pesquisar artigos..."
+                    autocomplete="off"
+                    aria-label="Pesquisar artigos"
+                >
+            </div>
+
+            <div class="gh-explore-tags" id="gh-explore-tags" role="group" aria-label="Filtrar por tema">
+                <button type="button" class="gh-explore-tag is-active" data-slug="">Todos</button>
+                {{#get "tags" limit="all" filter="visibility:public+slug:-forum" order="name asc"}}
+                    {{#foreach tags}}
+                        <button type="button" class="gh-explore-tag" data-slug="{{slug}}">{{name}}</button>
+                    {{/foreach}}
+                {{/get}}
+            </div>
+        </section>
+    </div>
+
+    <section class="gh-container is-{{#match @custom.post_feed_style "List"}}list{{else}}grid{{/match}}{{#unless @custom.show_images_in_feed}} no-image{{/unless}} gh-outer" data-show-images="{{#if @custom.show_images_in_feed}}true{{else}}false{{/if}}">
+        <div class="gh-container-inner gh-inner">
+            <main class="gh-main">
+                <div class="gh-feed" id="gh-explore-feed"></div>
+
+                <p class="gh-explore-empty is-body" id="gh-explore-empty" hidden>
+                    Nenhum artigo encontrado.
+                </p>
+
+                <div class="gh-explore-loader" id="gh-explore-loader" hidden>
+                    {{> "icons/loader"}}
+                </div>
+
+                {{!-- sentinela do scroll infinito --}}
+                <div id="gh-explore-sentinel" aria-hidden="true"></div>
+            </main>
+        </div>
+    </section>
+
+</main>
+
+<style>
+    .gh-explore-hero {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 6vmin 0 4vmin;
+        text-align: center;
+    }
+    .gh-explore-title { margin: 0 0 12px; }
+    .gh-explore-subtitle { margin: 0 auto 32px; max-width: 46ch; opacity: 0.75; }
+
+    .gh-explore-search {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 20px;
+        border: 1px solid rgba(0, 0, 0, 0.12);
+        border-radius: 999px;
+        background: var(--background-color, #fff);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .gh-explore-search:focus-within {
+        border-color: var(--ghost-accent-color, #000);
+        box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.04);
+    }
+    .gh-explore-search svg { width: 20px; height: 20px; flex-shrink: 0; opacity: 0.5; }
+    .gh-explore-input {
+        flex: 1;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        padding: 16px 0;
+        color: inherit;
+        font: inherit;
+    }
+    .gh-explore-input::-webkit-search-cancel-button { cursor: pointer; }
+
+    .gh-explore-tags {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 24px;
+    }
+    .gh-explore-tag {
+        cursor: pointer;
+        padding: 7px 16px;
+        border: 1px solid rgba(0, 0, 0, 0.12);
+        border-radius: 999px;
+        background: transparent;
+        color: inherit;
+        font-size: 1.44rem;
+        line-height: 1.2;
+        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .gh-explore-tag:hover { border-color: rgba(0, 0, 0, 0.3); }
+    .gh-explore-tag.is-active {
+        background: var(--ghost-accent-color, #000);
+        border-color: var(--ghost-accent-color, #000);
+        color: #fff;
+    }
+
+    .gh-explore-empty { text-align: center; opacity: 0.7; padding: 48px 0; }
+    .gh-explore-loader { display: flex; justify-content: center; padding: 32px 0; }
+    #gh-explore-sentinel { height: 1px; }
+</style>
+
+<script>
+(function () {
+    // --- Content API: lê chave/URL do script de pesquisa injetado pelo Ghost ---
+    var searchScript = document.querySelector('script[data-sodo-search]') ||
+                       document.querySelector('script[data-key][data-api]');
+    var API_URL = (searchScript && searchScript.getAttribute('data-api')) || (window.location.origin + '/ghost/api/content/');
+    var API_KEY = searchScript && searchScript.getAttribute('data-key');
+    if (API_URL.slice(-1) !== '/') { API_URL += '/'; }
+
+    var LIMIT = 12;
+
+    var feed = document.getElementById('gh-explore-feed');
+    var input = document.getElementById('gh-explore-input');
+    var tagsEl = document.getElementById('gh-explore-tags');
+    var loader = document.getElementById('gh-explore-loader');
+    var empty = document.getElementById('gh-explore-empty');
+    var sentinel = document.getElementById('gh-explore-sentinel');
+    var container = feed.closest('.gh-container');
+
+    // Segue a definição do tema (igual ao partial post-card): mostrar imagens no feed?
+    var SHOW_IMAGES = !container || container.getAttribute('data-show-images') !== 'false';
+
+    var state = { term: '', tag: '', page: 1, hasMore: true, loading: false, requestId: 0 };
+
+    function sized(url, w) {
+        if (!url) { return url; }
+        return url.replace('/content/images/', '/content/images/size/w' + w + '/');
+    }
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    function fmtDate(iso) {
+        try {
+            return new Intl.DateTimeFormat('pt', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(iso));
+        } catch (e) { return ''; }
+    }
+
+    function buildFilter() {
+        // Exclui sempre a tag "forum" (tem página própria)
+        var parts = ['tag:-forum'];
+        if (state.tag) { parts.push('tag:' + state.tag); }
+        if (state.term) {
+            // remove caracteres que quebram o NQL; pesquisa "contains" em título e excerto
+            var t = state.term.replace(/['"\\]/g, '').trim();
+            if (t) { parts.push("(title:~'" + t + "',custom_excerpt:~'" + t + "',plaintext:~'" + t + "')"); }
+        }
+        return parts.join('+');
+    }
+
+    function cardHTML(p) {
+        var img = '';
+        if (SHOW_IMAGES && p.feature_image) {
+            img = '<figure class="gh-card-image"><img src="' + esc(sized(p.feature_image, 720)) + '" ' +
+                  'alt="' + esc(p.feature_image_alt || p.title) + '" loading="lazy"></figure>';
+        }
+        var tag = p.primary_tag ? '<p class="gh-card-tag">' + esc(p.primary_tag.name) + '</p>' : '';
+        var excerptText = p.custom_excerpt || p.excerpt || '';
+        var excerpt = excerptText ? '<p class="gh-card-excerpt is-body">' + esc(excerptText) + '</p>' : '';
+        var authors = (p.authors || []).map(function (a) { return esc(a.name); }).join(', ');
+        var author = authors ? '<span class="gh-card-author">Por ' + authors + '</span>' : '';
+        var date = p.published_at ?
+            '<time class="gh-card-date" datetime="' + esc(p.published_at.slice(0, 10)) + '">' + esc(fmtDate(p.published_at)) + '</time>' : '';
+
+        return '<article class="gh-card post' + (SHOW_IMAGES ? '' : ' no-image') + '">' +
+                   '<a class="gh-card-link" href="' + esc(p.url) + '">' + img +
+                       '<div class="gh-card-wrapper">' + tag +
+                           '<h3 class="gh-card-title is-title">' + esc(p.title) + '</h3>' + excerpt +
+                           '<footer class="gh-card-meta">' + author + date + '</footer>' +
+                       '</div>' +
+                   '</a>' +
+               '</article>';
+    }
+
+    function load() {
+        if (state.loading || !state.hasMore || !API_KEY) { return; }
+        state.loading = true;
+        loader.hidden = false;
+        var reqId = state.requestId;
+
+        var url = API_URL + 'posts/?key=' + encodeURIComponent(API_KEY) +
+                  '&include=tags,authors&limit=' + LIMIT + '&page=' + state.page +
+                  '&order=' + encodeURIComponent('published_at desc') +
+                  '&filter=' + encodeURIComponent(buildFilter());
+
+        fetch(url).then(function (r) { return r.json(); }).then(function (data) {
+            if (reqId !== state.requestId) { return; } // resposta obsoleta (filtro mudou)
+            var posts = (data && data.posts) || [];
+            feed.insertAdjacentHTML('beforeend', posts.map(cardHTML).join(''));
+
+            var pg = data && data.meta && data.meta.pagination;
+            state.hasMore = !!(pg && pg.next);
+            state.page += 1;
+            empty.hidden = !(feed.children.length === 0);
+        }).catch(function () {
+            state.hasMore = false;
+        }).finally(function () {
+            if (reqId !== state.requestId) { return; }
+            state.loading = false;
+            loader.hidden = true;
+            maybeFill();
+        });
+    }
+
+    // Reinicia a listagem quando o filtro/pesquisa muda
+    function reset() {
+        state.requestId += 1;
+        state.page = 1;
+        state.hasMore = true;
+        state.loading = false;
+        feed.innerHTML = '';
+        empty.hidden = true;
+        load();
+    }
+
+    // Se o conteúdo não encher o ecrã, continua a carregar
+    function maybeFill() {
+        if (state.hasMore && !state.loading && sentinel.getBoundingClientRect().top < window.innerHeight * 1.5) {
+            load();
+        }
+    }
+
+    // --- Eventos ---
+    var debounce;
+    input.addEventListener('input', function () {
+        clearTimeout(debounce);
+        debounce = setTimeout(function () {
+            state.term = input.value.trim();
+            reset();
+        }, 300);
+    });
+
+    tagsEl.addEventListener('click', function (e) {
+        var btn = e.target.closest('.gh-explore-tag');
+        if (!btn) { return; }
+        state.tag = btn.getAttribute('data-slug') || '';
+        tagsEl.querySelectorAll('.gh-explore-tag').forEach(function (b) {
+            b.classList.toggle('is-active', b === btn);
+        });
+        reset();
+    });
+
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) {
+            if (entries[0].isIntersecting) { load(); }
+        }, { rootMargin: '400px' }).observe(sentinel);
+    } else {
+        window.addEventListener('scroll', maybeFill, { passive: true });
+    }
+
+    // Carregamento inicial (sem pesquisa nem tag: todos os artigos por data)
+    load();
+})();
+</script>

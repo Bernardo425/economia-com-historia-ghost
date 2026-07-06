@@ -1,0 +1,261 @@
+{{!< default}}
+{{!-- Detalhe de um Quiz: responder (single=radio, multiple=checkbox), pontuação e ranking.
+     Estrutura de dados FIXA (mock em assets/js/quiz-mock.js). O quiz é escolhido pelo
+     parâmetro ?id=N do URL. Preparado para depois consumir de uma API. --}}
+
+<main class="gh-main gh-outer">
+    <div class="gh-inner quiz-detail">
+
+        <p class="quiz-back is-body"><a href="{{@site.url}}/quizzes/">&larr; Todos os quizzes</a></p>
+
+        <div id="quiz-root"><!-- preenchido por JS --></div>
+
+    </div>
+</main>
+
+<script src="{{asset "js/quiz-mock.js"}}"></script>
+<script>
+(function () {
+    var root = document.getElementById('quiz-root');
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+    function fmtDate(iso) {
+        try {
+            return new Intl.DateTimeFormat('pt', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(iso));
+        } catch (e) { return ''; }
+    }
+    function getParam(name) {
+        return new URLSearchParams(window.location.search).get(name);
+    }
+
+    var quizId = parseInt(getParam('id'), 10);
+    var quiz = isNaN(quizId) ? null : QuizAPI.getQuiz(quizId);
+
+    if (!quiz) {
+        root.innerHTML = '<div class="quiz-empty is-body"><h1 class="is-title">Quiz não encontrado</h1>' +
+            '<p>O quiz pedido não existe. <a href="{{@site.url}}/quizzes/">Voltar à lista</a>.</p></div>';
+        return;
+    }
+
+    var questions = QuizAPI.getQuestions(quizId);
+    var totalPoints = QuizAPI.totalPoints(quizId);
+
+    // ---------- Cabeçalho + formulário ----------
+    function questionHTML(q, idx) {
+        var typeLabel = q.question_type === 'multiple' ? 'Escolha múltipla' : 'Escolha única';
+        var inputType = q.question_type === 'multiple' ? 'checkbox' : 'radio';
+
+        var opts = q.options.map(function (o) {
+            return '<label class="quiz-option" data-oid="' + o.id + '">' +
+                       '<input type="' + inputType + '" name="q' + q.id + '" value="' + o.id + '">' +
+                       '<span class="quiz-option-text">' + esc(o.option_text) + '</span>' +
+                   '</label>';
+        }).join('');
+
+        return '<fieldset class="quiz-question" data-qid="' + q.id + '" data-type="' + q.question_type + '" data-points="' + q.points + '">' +
+                   '<legend class="quiz-question-legend">' +
+                       '<span class="quiz-question-num">' + (idx + 1) + '</span>' +
+                       '<span class="quiz-question-text is-title">' + esc(q.question_text) + '</span>' +
+                   '</legend>' +
+                   '<div class="quiz-question-tags">' +
+                       '<span class="quiz-chip">' + typeLabel + '</span>' +
+                       '<span class="quiz-chip">' + q.points + ' pt' + (q.points === 1 ? '' : 's') + '</span>' +
+                   '</div>' +
+                   '<div class="quiz-options">' + opts + '</div>' +
+               '</fieldset>';
+    }
+
+    root.innerHTML = '' +
+        '<header class="quiz-detail-header">' +
+            (quiz.is_active ? '' : '<span class="quiz-badge is-inactive">Inativo</span>') +
+            '<h1 class="quiz-detail-title is-title">' + esc(quiz.title) + '</h1>' +
+            '<p class="quiz-detail-desc is-body">' + esc(quiz.description || '') + '</p>' +
+            '<div class="quiz-detail-meta"><span>' + questions.length + ' pergunta' + (questions.length === 1 ? '' : 's') +
+                '</span><span>' + totalPoints + ' ponto' + (totalPoints === 1 ? '' : 's') + '</span></div>' +
+        '</header>' +
+        '<form id="quiz-form">' +
+            questions.map(questionHTML).join('') +
+            '<div class="quiz-actions">' +
+                '<button type="submit" class="gh-button quiz-submit">Responder</button>' +
+            '</div>' +
+        '</form>' +
+        '<div id="quiz-result" class="quiz-result" hidden></div>' +
+        '<section class="quiz-ranking">' +
+            '<h2 class="quiz-ranking-title is-title">Ranking</h2>' +
+            '<div id="quiz-ranking-body"></div>' +
+        '</section>';
+
+    // ---------- Correção / pontuação ----------
+    var form = document.getElementById('quiz-form');
+    var resultEl = document.getElementById('quiz-result');
+    var submitted = false;
+
+    function sameSet(a, b) {
+        if (a.length !== b.length) { return false; }
+        var sa = a.slice().sort();
+        var sb = b.slice().sort();
+        return sa.every(function (v, i) { return v === sb[i]; });
+    }
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (submitted) { return; }
+        submitted = true;
+
+        var score = 0;
+
+        questions.forEach(function (q) {
+            var fieldset = form.querySelector('.quiz-question[data-qid="' + q.id + '"]');
+            var selected = Array.prototype.map.call(
+                fieldset.querySelectorAll('input:checked'),
+                function (i) { return parseInt(i.value, 10); }
+            );
+            var correctIds = q.options.filter(function (o) { return o.is_correct; }).map(function (o) { return o.id; });
+
+            var isCorrect = sameSet(selected, correctIds);
+            if (isCorrect) { score += q.points; }
+
+            // marca visualmente cada opção
+            q.options.forEach(function (o) {
+                var label = fieldset.querySelector('.quiz-option[data-oid="' + o.id + '"]');
+                if (o.is_correct) { label.classList.add('is-correct'); }
+                else if (selected.indexOf(o.id) !== -1) { label.classList.add('is-wrong'); }
+            });
+
+            fieldset.classList.add(isCorrect ? 'answered-correct' : 'answered-wrong');
+            fieldset.querySelectorAll('input').forEach(function (i) { i.disabled = true; });
+        });
+
+        // desativa o botão e mostra resultado
+        form.querySelector('.quiz-submit').disabled = true;
+        var pct = totalPoints ? Math.round((score / totalPoints) * 100) : 0;
+        resultEl.hidden = false;
+        resultEl.innerHTML =
+            '<div class="quiz-result-inner">' +
+                '<div class="quiz-result-score">' + score + '<span>/ ' + totalPoints + '</span></div>' +
+                '<div class="quiz-result-text is-body"><strong>' + pct + '%</strong> — ' +
+                    (pct >= 50 ? 'Boa! Passaste neste quiz.' : 'Continua a estudar e tenta de novo.') +
+                '</div>' +
+            '</div>';
+        resultEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        // acrescenta a tua tentativa ao ranking
+        var myAttempt = {
+            username: 'Você', score: score, total_points: totalPoints,
+            finished_at: new Date().toISOString(), isMe: true
+        };
+        renderRanking(myAttempt);
+    });
+
+    // ---------- Ranking ----------
+    function renderRanking(extra) {
+        var rows = QuizAPI.getRanking(quizId);
+        if (extra) { rows = rows.concat([extra]); }
+        rows.sort(function (a, b) {
+            if (b.score !== a.score) { return b.score - a.score; }
+            return new Date(b.finished_at) - new Date(a.finished_at);
+        });
+
+        var body = document.getElementById('quiz-ranking-body');
+        if (!rows.length) {
+            body.innerHTML = '<p class="quiz-empty is-body">Ainda não há tentativas para este quiz.</p>';
+            return;
+        }
+
+        var medals = ['🥇', '🥈', '🥉'];
+        var trs = rows.map(function (r, i) {
+            var pos = medals[i] || (i + 1);
+            var pct = r.total_points ? Math.round((r.score / r.total_points) * 100) : 0;
+            return '<tr class="' + (r.isMe ? 'is-me' : '') + '">' +
+                       '<td class="quiz-rank-pos">' + pos + '</td>' +
+                       '<td class="quiz-rank-user">' + esc(r.username) + (r.isMe ? ' <span class="quiz-you">(tu)</span>' : '') + '</td>' +
+                       '<td class="quiz-rank-score">' + r.score + '/' + r.total_points + '</td>' +
+                       '<td class="quiz-rank-pct">' + pct + '%</td>' +
+                       '<td class="quiz-rank-date">' + esc(fmtDate(r.finished_at)) + '</td>' +
+                   '</tr>';
+        }).join('');
+
+        body.innerHTML =
+            '<table class="quiz-rank-table">' +
+                '<thead><tr><th>#</th><th>Utilizador</th><th>Pontuação</th><th>%</th><th>Data</th></tr></thead>' +
+                '<tbody>' + trs + '</tbody>' +
+            '</table>';
+    }
+
+    renderRanking();
+})();
+</script>
+
+<style>
+    .quiz-detail { padding-bottom: 6vmin; }
+    .quiz-back { margin: 24px 0 8px; }
+    .quiz-back a { text-decoration: none; opacity: 0.7; }
+    .quiz-back a:hover { opacity: 1; }
+
+    .quiz-detail-header { padding: 2vmin 0 4vmin; border-bottom: 1px solid var(--color-border, rgba(0,0,0,0.1)); margin-bottom: 40px; }
+    .quiz-detail-title { margin: 8px 0 12px; }
+    .quiz-detail-desc { opacity: 0.8; max-width: 60ch; }
+    .quiz-detail-meta { display: flex; gap: 18px; margin-top: 20px; font-size: 1.36rem; opacity: 0.6; }
+
+    /* Perguntas */
+    .quiz-question { border: 1px solid var(--color-border, rgba(0,0,0,0.1)); border-radius: 14px; padding: 24px 28px; margin: 0 0 24px; min-inline-size: 0; }
+    .quiz-question-legend { display: flex; gap: 14px; align-items: flex-start; padding: 0; }
+    .quiz-question-num { flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+        background: var(--ghost-accent-color, #000); color: #fff; font-size: 1.44rem; font-weight: 600; }
+    .quiz-question-text { font-size: 1.84rem; line-height: 1.4; }
+    .quiz-question-tags { display: flex; gap: 8px; margin: 12px 0 20px 44px; }
+    .quiz-chip { font-size: 1.15rem; text-transform: uppercase; letter-spacing: 0.03em; padding: 3px 10px;
+        border-radius: 999px; background: rgba(0,0,0,0.06); opacity: 0.8; }
+
+    .quiz-options { display: flex; flex-direction: column; gap: 10px; margin-left: 44px; }
+    .quiz-option { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border: 1px solid var(--color-border, rgba(0,0,0,0.12));
+        border-radius: 10px; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
+    .quiz-option:hover { border-color: rgba(0,0,0,0.35); }
+    .quiz-option input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--ghost-accent-color, #000); }
+    .quiz-option-text { line-height: 1.4; }
+
+    /* Estados após submeter */
+    .quiz-option.is-correct { border-color: #1a7a45; background: rgba(35,160,90,0.1); }
+    .quiz-option.is-wrong { border-color: #c0392b; background: rgba(192,57,43,0.08); }
+    .quiz-option.is-correct .quiz-option-text::after { content: " ✓"; color: #1a7a45; font-weight: 700; }
+    .quiz-option.is-wrong .quiz-option-text::after { content: " ✕"; color: #c0392b; font-weight: 700; }
+
+    .quiz-actions { margin: 32px 0; }
+    .quiz-submit { cursor: pointer; }
+    .quiz-submit:disabled { opacity: 0.5; cursor: default; }
+
+    /* Resultado */
+    .quiz-result { margin: 8px 0 40px; }
+    .quiz-result-inner { display: flex; align-items: center; gap: 24px; padding: 24px 28px;
+        border: 1px solid var(--color-border, rgba(0,0,0,0.1)); border-radius: 14px; background: rgba(0,0,0,0.02); }
+    .quiz-result-score { font-size: 3.84rem; font-weight: 700; line-height: 1; }
+    .quiz-result-score span { font-size: 1.76rem; opacity: 0.55; margin-left: 4px; }
+    .quiz-result-text { font-size: 1.6rem; }
+
+    /* Ranking */
+    .quiz-ranking { margin-top: 48px; }
+    .quiz-ranking-title { margin-bottom: 20px; }
+    .quiz-rank-table { width: 100%; border-collapse: collapse; font-size: 1.52rem; }
+    .quiz-rank-table th, .quiz-rank-table td { text-align: left; padding: 14px 12px; border-bottom: 1px solid var(--color-border, rgba(0,0,0,0.08)); }
+    .quiz-rank-table th { font-size: 1.15rem; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.55; font-weight: 600; }
+    .quiz-rank-pos { font-size: 1.76rem; width: 48px; }
+    .quiz-rank-user { font-weight: 500; }
+    .quiz-you { font-size: 1.25rem; opacity: 0.6; font-weight: 400; }
+    .quiz-rank-table tr.is-me { background: rgba(255, 209, 102, 0.18); }
+    .quiz-rank-date { opacity: 0.6; white-space: nowrap; }
+
+    .quiz-empty { padding: 40px 0; opacity: 0.75; }
+
+    @media (max-width: 640px) {
+        .quiz-question-tags, .quiz-options { margin-left: 0; }
+        .quiz-rank-pct, .quiz-rank-date { display: none; }
+    }
+    @media (prefers-color-scheme: dark) {
+        .quiz-chip { background: rgba(255,255,255,0.1); }
+        .quiz-result-inner { background: rgba(255,255,255,0.03); }
+    }
+</style>
